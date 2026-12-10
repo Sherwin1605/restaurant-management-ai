@@ -13,8 +13,21 @@ namespace App\Core;
  */
 final class DatabaseSessionHandler implements \SessionHandlerInterface
 {
+    private static bool $ready = false;
+
     public function open(string $savePath, string $sessionName): bool
     {
+        if (!self::$ready) {
+            Database::execute(
+                'CREATE TABLE IF NOT EXISTS sessions (
+                    id VARCHAR(128) NOT NULL PRIMARY KEY,
+                    data TEXT NOT NULL,
+                    last_update BIGINT NOT NULL
+                )'
+            );
+            self::$ready = true;
+        }
+
         return true;
     }
 
