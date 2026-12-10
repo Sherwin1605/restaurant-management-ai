@@ -17,7 +17,36 @@ if (!function_exists('e')) {
 if (!function_exists('url')) {
     function url(string $path = ''): string
     {
-        $base = rtrim(Env::get('APP_URL', 'http://localhost:8000') ?? 'http://localhost:8000', '/');
+        $base = Env::get('APP_URL');
+        $base = $base !== null ? rtrim($base, '/') : '';
+
+        $isLocalBase = $base === ''
+            || preg_match('#^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$#i', $base) === 1;
+
+        if ($isLocalBase) {
+            $scheme = 'http';
+            if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && $_SERVER['HTTPS'] !== 'off') {
+                $scheme = 'https';
+            }
+            if (isset($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+                $forwarded = strtolower(trim(explode(',', (string) $_SERVER['HTTP_X_FORWARDED_PROTO'])[0]));
+                if ($forwarded === 'https' || $forwarded === 'http') {
+                    $scheme = $forwarded;
+                }
+            }
+            if ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443) {
+                $scheme = 'https';
+            }
+
+            $host = $_SERVER['HTTP_X_FORWARDED_HOST']
+                ?? $_SERVER['HTTP_HOST']
+                ?? $_SERVER['SERVER_NAME']
+                ?? 'localhost';
+            $host = trim(explode(',', (string) $host)[0]);
+
+            $base = $scheme . '://' . $host;
+        }
+
         return $base . '/' . ltrim($path, '/');
     }
 }
