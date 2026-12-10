@@ -7,6 +7,7 @@ namespace App\Core;
 use PDO;
 use PDOException;
 use PDOStatement;
+use RuntimeException;
 
 /**
  * Small PDO wrapper around the shared PostgreSQL 16/17 schema.
@@ -21,20 +22,20 @@ final class Database
             return self::$pdo;
         }
 
-        $host = Env::get('DB_HOST', '127.0.0.1') ?? '127.0.0.1';
-                $port = Env::get('DB_PORT', '5432') ?? '5432';
-                $name = Env::get('DB_NAME', 'restaurant_management_ai') ?? 'restaurant_management_ai';
-                $user = Env::get('DB_USER', 'demo') ?? 'demo';
-                $pass = Env::get('DB_PASS', 'demo1234') ?? 'demo1234';
+        $config = self::config();
 
-                $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s', $host, $port, $name);
-                $sslmode = Env::get('DB_SSLMODE');
-                if ($sslmode !== null && $sslmode !== '') {
-                    $dsn .= ';sslmode=' . $sslmode;
-                }
+        $dsn = sprintf(
+            'pgsql:host=%s;port=%s;dbname=%s',
+            $config['host'],
+            $config['port'],
+            $config['name'],
+        );
+        if ($config['sslmode'] !== null && $config['sslmode'] !== '') {
+            $dsn .= ';sslmode=' . $config['sslmode'];
+        }
 
         try {
-            self::$pdo = new PDO($dsn, $user, $pass, [
+            self::$pdo = new PDO($dsn, $config['user'], $config['pass'], [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
@@ -54,6 +55,67 @@ final class Database
         }
 
         return self::$pdo;
+    }
+
+    /**
+     * Accept either the usual DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASS variables
+     * or a full postgresql:// URL in DATABASE_URL/DB_URL (or DB_HOST itself).
+     *
+     * @return array{host: string, port: string, name: string, user: string, pass: string, sslmode: ?string}
+     */
+    private static function config(): array
+    {
+        $url = Env::get('DATABASE_URL') ?? Env::get('DB_URL');
+
+        if ($url === null || $url === '') {
+            $host = Env::get('DB_HOST', '127.0.0.1') ?? '127.0.0.1';
+            if (self::isPostgresUrl($host)) {
+                $url = $host;
+            }
+        }
+
+        if ($url !== null && $url !== '') {
+            $parts = parse_url($url);
+            $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+
+            if ($parts === false || !isset($parts['host']) || !in_array($scheme, ['postgres', 'postgresql'], true)) {
+                throw new RuntimeException(
+                    'DATABASE_URL/DB_URL/DB_HOST must be a postgres:// or postgresql:// URL when a full URL is provided.',
+                );
+            }
+
+            $sslmode = null;
+            if (isset($parts['query'])) {
+                parse_str($parts['query'], $query);
+                $sslmode = isset($query['sslmode']) ? (string) $query['sslmode'] : null;
+            }
+
+            return [
+                'host' => (string) $parts['host'],
+                'port' => (string) ($parts['port'] ?? Env::get('DB_PORT', '5432') ?? '5432'),
+                'name' => ltrim((string) ($parts['path'] ?? ''), '/')
+                    ?: (Env::get('DB_NAME', 'restaurant_management_ai') ?? 'restaurant_management_ai'),
+                'user' => rawurldecode((string) ($parts['user'] ?? Env::get('DB_USER', 'demo') ?? 'demo')),
+                'pass' => rawurldecode((string) ($parts['pass'] ?? Env::get('DB_PASS', 'demo1234') ?? 'demo1234')),
+                'sslmode' => $sslmode ?? Env::get('DB_SSLMODE'),
+            ];
+        }
+
+        return [
+            'host' => Env::get('DB_HOST', '127.0.0.1') ?? '127.0.0.1',
+            'port' => Env::get('DB_PORT', '5432') ?? '5432',
+            'name' => Env::get('DB_NAME', 'restaurant_management_ai') ?? 'restaurant_management_ai',
+            'user' => Env::get('DB_USER', 'demo') ?? 'demo',
+            'pass' => Env::get('DB_PASS', 'demo1234') ?? 'demo1234',
+            'sslmode' => Env::get('DB_SSLMODE'),
+        ];
+    }
+
+    private static function isPostgresUrl(string $value): bool
+    {
+        $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+
+        return $scheme === 'postgres' || $scheme === 'postgresql';
     }
 
     public static function query(string $sql, array $params = []): PDOStatement

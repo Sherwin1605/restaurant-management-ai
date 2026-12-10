@@ -76,6 +76,7 @@ Lưu ý: Vercel Python runtime chạy FastAPI như một function; `backend/verc
    - `APP_HTTPS=1`
    - `APP_TIMEZONE=Asia/Ho_Chi_Minh`
    - `DB_HOST`, `DB_PORT` (thường 5432 hoặc cổng provider), `DB_NAME=restaurant_management_ai`, `DB_USER`, `DB_PASS`
+   - Hoặc đặt `DATABASE_URL=postgresql://user:***@host:port/dbname?sslmode=require`; app tự phân tích URL và ưu tiên biến này hơn các `DB_*`
    - `AI_BASE_URL=https://<ai-url>`
    - `AI_INTERNAL_TOKEN=<cùng giá trị với project ai>`
    - `SEPAY_MODE=sandbox` (ban đầu), `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY`, `SEPAY_WEBHOOK_SECRET`, thông tin tài khoản SePay nếu cần
