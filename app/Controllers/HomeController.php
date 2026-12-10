@@ -21,17 +21,21 @@ final class HomeController extends Controller
              LIMIT 8',
         );
         $categories = Database::fetchAll(
-            'SELECT * FROM menu_categories WHERE is_active = 1 ORDER BY sort_order, name',
-        );
-        $homepage = Database::fetchAll(
-            'SELECT * FROM homepage_contents WHERE is_active = 1 ORDER BY sort_order, id',
-        );
+                    'SELECT * FROM menu_categories WHERE is_active = 1 ORDER BY sort_order, name'
+                );
+                $comboFeatured = Database::fetchAll(
+                    'SELECT * FROM combos WHERE is_active = 1 ORDER BY sort_order, id LIMIT 3'
+                );
+                $homepage = Database::fetchAll(
+                    'SELECT * FROM homepage_contents WHERE is_active = 1 ORDER BY sort_order, id',
+                );
 
-        $this->view('home/index', [
-            'featured' => $featured,
-            'categories' => $categories,
-            'homepage' => $homepage,
-            'stats' => ReportService::summary(),
-        ]);
+                $this->view('home/index', [
+                    'featured' => $featured,
+                    'categories' => $categories,
+                    'comboFeatured' => $comboFeatured,
+                    'homepage' => $homepage,
+                    'stats' => ReportService::summary(),
+                ]);
     }
 }

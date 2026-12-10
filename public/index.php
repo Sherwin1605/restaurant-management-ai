@@ -14,6 +14,7 @@ use App\Controllers\AccountController;
 use App\Controllers\AiController;
 use App\Controllers\AuthController;
 use App\Controllers\BookingController;
+use App\Controllers\ComboController;
 use App\Controllers\HomeController;
 use App\Controllers\MenuController;
 use App\Controllers\Admin\BookingController as AdminBookingController;
@@ -32,6 +33,7 @@ $router = new Router();
 $router->get('/', [HomeController::class, 'index']);
 $router->get('/menu', [MenuController::class, 'index']);
 $router->get('/menu/{id}', [MenuController::class, 'show']);
+$router->get('/combos', [ComboController::class, 'index']);
 
 $router->get('/bookings', [BookingController::class, 'my']);
 $router->get('/bookings/create', [BookingController::class, 'create']);

@@ -31,6 +31,8 @@ $router->get('/api/auth/me', static fn (array $params, Request $request) => ApiC
 
 $router->get('/api/menu', static fn (array $params, Request $request) => ApiController::menu());
 $router->get('/api/menu/{id}', static fn (array $params, Request $request) => ApiController::menuItem($params['id']));
+$router->get('/api/combos', static fn (array $params, Request $request) => ApiController::combos());
+$router->get('/api/combos/{id}', static fn (array $params, Request $request) => ApiController::combo($params['id']));
 
 $router->get('/api/bookings', static fn (array $params, Request $request) => ApiController::bookings());
 $router->post('/api/bookings', static fn (array $params, Request $request) => ApiController::createBooking());

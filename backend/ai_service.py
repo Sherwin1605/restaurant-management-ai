@@ -100,8 +100,8 @@ def recommend(
     started = time.perf_counter()
     context = rag.retrieve(message, top_k=3)
     prompt = (
-        "Bạn là trợ lý tư vấn thực đơn của nhà hàng. Hãy gợi ý 1-3 món phù hợp với khách, "
-        "ghi rõ tên món, giá và lý do phù hợp. Không khẳng định y tế; nhắc khách kiểm tra dị ứng.\n\n"
+        "Bạn là trợ lý tư vấn thực đơn của nhà hàng. Hãy gợi ý 1-3 món hoặc combo phù hợp với khách, "
+                "ghi rõ tên món/combo, giá và lý do phù hợp. Không khẳng định y tế; nhắc khách kiểm tra dị ứng.\n\n"
         f"Khách: {message}\n"
         f"Số khách: {party_size}\n"
         f"Ngân sách: {int(budget):,} VND\n"

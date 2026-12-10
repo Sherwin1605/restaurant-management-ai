@@ -1,3 +1,13 @@
+<div class="card app-card mb-3">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="h6 mb-1">Combo tiệc &amp; gia đình</h2>
+            <p class="small text-muted mb-0">Combo có sẵn với giá cả và thành phần riêng; phù hợp nhóm gia đình, bạn bè hoặc tiệc nhỏ.</p>
+        </div>
+        <a class="btn btn-app btn-sm" href="<?= url('/combos') ?>">Xem các combo</a>
+    </div>
+</div>
+
 <div class="row g-4">
     <div class="col-lg-3">
         <div class="card app-card sticky-top" style="top: 90px;">

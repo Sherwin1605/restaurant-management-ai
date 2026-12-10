@@ -152,16 +152,65 @@ final class ApiController
     }
 
     public static function menuItem(string $id): void
-    {
-        $item = Database::fetchOne(
-            'SELECT m.*, c.name AS category_name FROM menu_items m LEFT JOIN menu_categories c ON c.id = m.category_id WHERE m.id = %s AND m.is_active = 1',
-            [(int) $id],
-        );
-        if ($item === null) {
-            Response::json(['success' => false, 'error' => 'Menu item not found.'], 404);
+        {
+            $item = Database::fetchOne(
+                'SELECT m.*, c.name AS category_name FROM menu_items m LEFT JOIN menu_categories c ON c.id = m.category_id WHERE m.id = %s AND m.is_active = 1',
+                [(int) $id],
+            );
+            if ($item === null) {
+                Response::json(['success' => false, 'error' => 'Menu item not found.'], 404);
+            }
+            Response::json(['success' => true, 'data' => $item]);
         }
-        Response::json(['success' => true, 'data' => $item]);
-    }
+
+        public static function combos(): void
+        {
+            $combos = Database::fetchAll(
+                'SELECT * FROM combos WHERE is_active = 1 ORDER BY sort_order, id'
+            );
+            $items = Database::fetchAll(
+                'SELECT ci.*,
+                        COALESCE(m.name, ci.item_name) AS resolved_name,
+                        m.id AS menu_item_id,
+                        m.price AS menu_item_price,
+                        m.is_active AS menu_is_active
+                 FROM combo_items ci
+                 LEFT JOIN menu_items m ON m.id = ci.menu_item_id
+                 ORDER BY ci.combo_id, ci.sort_order, ci.id'
+            );
+            $itemsByCombo = [];
+            foreach ($items as $item) {
+                $itemsByCombo[(int) ($item['combo_id'] ?? 0)][] = $item;
+            }
+            foreach ($combos as &$combo) {
+                $combo['items'] = $itemsByCombo[(int) ($combo['id'] ?? 0)] ?? [];
+            }
+            unset($combo);
+
+            Response::json(['success' => true, 'data' => $combos]);
+        }
+
+        public static function combo(string $id): void
+        {
+            $combo = Database::fetchOne('SELECT * FROM combos WHERE id = %s AND is_active = 1', [(int) $id]);
+            if ($combo === null) {
+                Response::json(['success' => false, 'error' => 'Combo not found.'], 404);
+            }
+            $items = Database::fetchAll(
+                'SELECT ci.*,
+                        COALESCE(m.name, ci.item_name) AS resolved_name,
+                        m.id AS menu_item_id,
+                        m.price AS menu_item_price,
+                        m.is_active AS menu_is_active
+                 FROM combo_items ci
+                 LEFT JOIN menu_items m ON m.id = ci.menu_item_id
+                 WHERE ci.combo_id = %s
+                 ORDER BY ci.sort_order, ci.id',
+                [(int) $id],
+            );
+            $combo['items'] = $items;
+            Response::json(['success' => true, 'data' => $combo]);
+        }
 
     public static function bookings(): void
     {
