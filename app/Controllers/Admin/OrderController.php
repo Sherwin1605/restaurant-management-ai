@@ -63,7 +63,7 @@ final class OrderController extends Controller
              JOIN users u ON u.id = c.user_id
              LEFT JOIN staff s ON s.id = o.staff_id
              LEFT JOIN users st ON st.id = s.user_id
-             LEFT JOIN `tables` t ON t.id = o.table_id
+             LEFT JOIN tables t ON t.id = o.table_id
              WHERE o.id = %s',
             [(int) $id],
         );

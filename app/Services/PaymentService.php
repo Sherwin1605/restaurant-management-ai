@@ -154,7 +154,7 @@ final class PaymentService
                 $move,
             );
             Database::execute(
-                'UPDATE ingredients SET stock_qty = GREATEST(0, stock_qty - ?s) WHERE id = %s',
+                'UPDATE ingredients SET stock_qty = GREATEST(0, stock_qty - %s) WHERE id = %s',
                 [$move[2], $move[0]],
             );
         }

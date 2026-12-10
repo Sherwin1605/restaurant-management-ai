@@ -4,7 +4,7 @@ Hệ thống web quản lý nhà hàng tích hợp đặt bàn/booking trực tu
 
 ## Công nghệ
 
-- PHP 8.x MVC tự viết (Router, Controller, Model, View) + PDO/MySQL 8 + Composer Autoload.
+- PHP 8.x MVC tự viết (Router, Controller, Model, View) + PDO/PostgreSQL 16/17 + Composer Autoload.
 - Bootstrap 5.3 + JavaScript (responsive, accessible) + Chart.js cho báo cáo.
 - REST API PHP (`/api/*`) cho khách/admin và proxy AI.
 - FastAPI (Python) cho dịch vụ AI, gọi Gemini API; RAG/embeddings cho gợi ý thực đơn.
@@ -18,14 +18,14 @@ public/              Front controller, router local, assets
 api/                 REST API (dùng cùng app/bootstrap.php)
 backend/             FastAPI AI service (FastAPI, Gemini, RAG, knowledge base)
 database/            schema.sql, seed.py dữ liệu demo
-tools/               PHP/MySQL/Composer portable cho môi trường local (không commit)
+tools/               PHP/Composer portable cho môi trường local (không commit)
 vendor/              Composer dependencies (không commit; chạy composer install)
 ```
 
 ## Yêu cầu
 
-- PHP 8.2+ với extensions `pdo_mysql`, `mbstring`, `curl`, `openssl`, `fileinfo`, `gd/intl/zip` (nếu dùng upload/chart).
-- MySQL 8.0+/8.4, database `restaurant_management_ai`.
+- PHP 8.2+ với extensions `pdo_pgsql`, `mbstring`, `curl`, `openssl`, `fileinfo`, `gd/intl/zip` (nếu dùng upload/chart).
+- PostgreSQL 16/17, database `restaurant_management_ai`.
 - Composer 2.
 - Python 3.11+ chỉ khi chạy dịch vụ AI FastAPI.
 - Tuỳ chọn: API key Gemini, thông tin SePay (merchant ID/secret key/webhook secret) trong `.env`.
@@ -36,20 +36,21 @@ vendor/              Composer dependencies (không commit; chạy composer insta
 cd restaurant-management-ai
 composer install
 
-:: Import schema và nạp dữ liệu demo (MySQL đang chạy, DB đã tạo)
-mysql -h 127.0.0.1 -P 3306 -u root -p restaurant_management_ai < database\schema.sql
+:: Import schema và nạp dữ liệu demo (PostgreSQL đang chạy, DB đã tạo)
+psql -h 127.0.0.1 -p 5432 -U demo -d restaurant_management_ai -f database/schema.sql
 python database\seed.py
 
 :: Cấu hình .env (copy .env.example; KHÔNG commit .env)
 :: APP_URL=http://localhost:8000
-:: DB_HOST=127.0.0.1  DB_PORT=3306/3307  DB_NAME=restaurant_management_ai
+:: DB_HOST=127.0.0.1  DB_PORT=5432  DB_NAME=restaurant_management_ai
 :: DB_USER=demo  DB_PASS=...
 :: AI_BASE_URL=http://127.0.0.1:8001
 :: GEMINI_API_KEY=... (tuỳ chọn)
 :: SEPAY_MERCHANT_ID / SEPAY_SECRET_KEY / SEPAY_WEBHOOK_SECRET (tuỳ chọn)
 
 :: Chạy app (PHP built-in, môi trường dev)
-tools\php\php.exe -S 127.0.0.1:8000 -t public public\router.php
+tools\php\php.exe -S 127.0.0.1:8000 -t public public
+outer.php
 
 :: Chạy dịch vụ AI (terminal khác)
 cd backend
@@ -59,7 +60,7 @@ pip install -r requirements.txt
 uvicorn api.main:app --reload --port 8001
 ```
 
-Mở `http://localhost:8000`. Nếu dùng PHP/MySQL hệ thống thay vì `tools/`, dùng `php -S` và `DB_PORT=3306`.
+Mở `http://localhost:8000`. Nếu dùng PHP/PostgreSQL hệ thống thay vì `tools/`, dùng `php -S` và `DB_PORT=5432`.
 
 Dữ liệu demo được tạo deterministic (seed 42), không dùng dữ liệu nhà hàng thật. Tài khoản demo: `admin@demo.local/Admin123!`, `customer@demo.local/Customer123!`, các tài khoản staff (`kitchen@demo.local/Staff123!`, `receptionist@demo.local/Staff123!`, `cashier@demo.local/Staff123!`), `manager@demo.local/Manager123!`.
 
@@ -90,7 +91,7 @@ Các endpoint admin cần permission (`booking.manage`, `order.manage`, `report.
 ## Triển khai
 
 - Môi trường production: web server (Apache/Nginx) rewrite toàn bộ request về `public/index.php` (web) hoặc `api/index.php` (API), chặn trực tiếp `app/`, `database/`, `vendor/`, `tools/`, `.env`.
-- Vercel: repo có `vercel.json` 1 project Services 2 service (`app` PHP container + `backend` FastAPI private, binding `AI_BASE_URL`); xem `DEPLOY.md` mục 0. Fallback 2 project vẫn trong `DEPLOY.md` mục 2/3. Chưa deploy/verify thật; không dùng `tools/mysql` local.
+- Vercel: repo có `vercel.json` 1 project Services 2 service (`app` PHP container + `backend` FastAPI private, binding `AI_BASE_URL`); xem `DEPLOY.md` mục 0. Fallback 2 project vẫn trong `DEPLOY.md` mục 2/3. Chưa deploy/verify thật; không dùng database local, dùng PostgreSQL quản lý.
 - Backup `database/schema.sql`/`seed.py` và cấu hình; giữ secret ngoài repo.
 
 ## Giấy phép

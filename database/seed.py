@@ -11,11 +11,11 @@ Usage:
     python database/seed.py --no-reset   # insert/update on top of current data
 
 The schema must be imported first:
-    mysql -u demo -p restaurant_management_ai < database/schema.sql
+    psql -h 127.0.0.1 -p 5432 -U demo -d restaurant_management_ai -f database/schema.sql
 
-Environment variables (defaults for the local portable MySQL):
+Environment variables (defaults for the local PostgreSQL):
     DB_HOST=127.0.0.1
-    DB_PORT=3307
+    DB_PORT=5432
     DB_USER=demo
     DB_PASS=demo1234
     DB_NAME=restaurant_management_ai
@@ -29,19 +29,21 @@ import json
 import os
 import random
 import sys
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from typing import Any, Iterable, Sequence
 
 import bcrypt
-import pymysql
+import psycopg
 
 DB_CONFIG: dict[str, Any] = {
     "host": os.getenv("DB_HOST", "127.0.0.1"),
-    "port": int(os.getenv("DB_PORT", "3307")),
+    "port": int(os.getenv("DB_PORT", "5432")),
     "user": os.getenv("DB_USER", "demo"),
     "password": os.getenv("DB_PASS", "demo1234"),
-    "database": os.getenv("DB_NAME", "restaurant_management_ai"),
-    "charset": "utf8mb4",
-    "autocommit": True,
+    "dbname": os.getenv("DB_NAME", "restaurant_management_ai"),
+        "sslmode": os.getenv("DB_SSLMODE", "prefer"),
+        "autocommit": True,
 }
 
 SEED = 42
@@ -80,17 +82,17 @@ def add_minutes(value: dt.time, minutes: int) -> dt.time:
     return (base + dt.timedelta(minutes=minutes)).time()
 
 
-def rows(cursor: pymysql.cursors.Cursor, sql: str, args: Sequence[Any] = ()) -> list[tuple]:
+def rows(cursor: psycopg.Cursor, sql: str, args: Sequence[Any] = ()) -> list[tuple]:
     cursor.execute(sql, args)
     return cursor.fetchall()
 
 
-def one(cursor: pymysql.cursors.Cursor, sql: str, args: Sequence[Any] = ()) -> tuple | None:
+def one(cursor: psycopg.Cursor, sql: str, args: Sequence[Any] = ()) -> tuple | None:
     cursor.execute(sql, args)
     return cursor.fetchone()
 
 
-def insert_many(cursor: pymysql.cursors.Cursor, sql: str, data: Iterable[Sequence[Any]]) -> int:
+def insert_many(cursor: psycopg.Cursor, sql: str, data: Iterable[Sequence[Any]]) -> int:
     rows_list = list(data)
     if not rows_list:
         return 0
@@ -98,7 +100,7 @@ def insert_many(cursor: pymysql.cursors.Cursor, sql: str, data: Iterable[Sequenc
     return len(rows_list)
 
 
-def reset_tables(cursor: pymysql.cursors.Cursor) -> None:
+def reset_tables(cursor: psycopg.Cursor) -> None:
     """Truncate business tables in FK-safe order. Roles/permissions are rebuilt."""
     tables = [
         "notifications",
@@ -130,10 +132,7 @@ def reset_tables(cursor: pymysql.cursors.Cursor) -> None:
         "permissions",
         "roles",
     ]
-    cursor.execute("SET FOREIGN_KEY_CHECKS = 0")
-    for table in tables:
-        cursor.execute(f"TRUNCATE TABLE `{table}`")
-    cursor.execute("SET FOREIGN_KEY_CHECKS = 1")
+    cursor.execute("TRUNCATE TABLE " + ", ".join(tables) + " RESTART IDENTITY CASCADE")
 
 
 # ---------------------------------------------------------------------------
@@ -438,9 +437,9 @@ def main() -> int:
     parser.add_argument("--no-reset", action="store_true", help="Do not truncate tables before seeding.")
     args = parser.parse_args()
 
-    conn = pymysql.connect(**DB_CONFIG)
+    conn = psycopg.connect(**DB_CONFIG)
     try:
-        with conn.cursor(pymysql.cursors.DictCursor) as cur:
+        with conn.cursor(row_factory=dict_row) as cur:
             if not args.no_reset:
                 reset_tables(cur)
 
@@ -448,7 +447,7 @@ def main() -> int:
             for name, description in ROLES:
                 cur.execute(
                     "INSERT INTO roles (name, description) VALUES (%s, %s) "
-                    "ON DUPLICATE KEY UPDATE description = VALUES(description)",
+                    "ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description",
                     (name, description),
                 )
             role_ids = {r["name"]: r["id"] for r in rows(cur, "SELECT id, name FROM roles")}
@@ -456,7 +455,7 @@ def main() -> int:
             for slug, description in PERMISSIONS:
                 cur.execute(
                     "INSERT INTO permissions (slug, description) VALUES (%s, %s) "
-                    "ON DUPLICATE KEY UPDATE description = VALUES(description)",
+                    "ON CONFLICT (slug) DO UPDATE SET description = EXCLUDED.description",
                     (slug, description),
                 )
             permission_ids = {p["slug"]: p["id"] for p in rows(cur, "SELECT id, slug FROM permissions")}
@@ -468,7 +467,7 @@ def main() -> int:
             insert_many(
                 cur,
                 "INSERT INTO role_permissions (role_id, permission_id) VALUES (%s, %s) "
-                "ON DUPLICATE KEY UPDATE role_id = role_id",
+                "ON CONFLICT (role_id, permission_id) DO NOTHING",
                 rp_rows,
             )
 
@@ -478,8 +477,8 @@ def main() -> int:
                 cur.execute(
                     "INSERT INTO users (email, password_hash, full_name, role_id, is_active) "
                     "VALUES (%s, %s, %s, %s, 1) "
-                    "ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), "
-                    "full_name = VALUES(full_name), role_id = VALUES(role_id), is_active = 1",
+                    "ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, "
+                    "full_name = EXCLUDED.full_name, role_id = EXCLUDED.role_id, is_active = 1",
                     (email, hash_password(password), full_name, role_ids[role]),
                 )
                 user_id = one(cur, "SELECT id FROM users WHERE email = %s", (email,))["id"]
@@ -492,15 +491,15 @@ def main() -> int:
                 cur.execute(
                     "INSERT INTO users (email, password_hash, full_name, role_id, is_active) "
                     "VALUES (%s, %s, %s, %s, 1) "
-                    "ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), "
-                    "full_name = VALUES(full_name), role_id = VALUES(role_id), is_active = 1",
+                    "ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash, "
+                    "full_name = EXCLUDED.full_name, role_id = EXCLUDED.role_id, is_active = 1",
                     (email, hash_password(password), full_name, role_ids[role]),
                 )
                 user_id = one(cur, "SELECT id FROM users WHERE email = %s", (email,))["id"]
                 cur.execute(
                     "INSERT INTO staff (user_id, employee_code, position, hire_date, status) "
                     "VALUES (%s, %s, %s, %s, 'active') "
-                    "ON DUPLICATE KEY UPDATE position = VALUES(position), status = 'active'",
+                    "ON CONFLICT (employee_code) DO UPDATE SET position = EXCLUDED.position, status = 'active'",
                     (user_id, code, position, hire_date),
                 )
                 staff_id = one(cur, "SELECT id FROM staff WHERE employee_code = %s", (code,))["id"]
@@ -519,16 +518,16 @@ def main() -> int:
                 cur.execute(
                     "INSERT INTO users (email, phone, password_hash, full_name, role_id, is_active) "
                     "VALUES (%s, %s, %s, %s, %s, 1) "
-                    "ON DUPLICATE KEY UPDATE phone = VALUES(phone), full_name = VALUES(full_name), "
-                    "role_id = VALUES(role_id), is_active = 1",
+                    "ON CONFLICT (email) DO UPDATE SET phone = EXCLUDED.phone, full_name = EXCLUDED.full_name, "
+                    "role_id = EXCLUDED.role_id, is_active = 1",
                     (email, phone, hash_password("Customer123!"), full_name, role_ids["customer"]),
                 )
                 user_id = one(cur, "SELECT id FROM users WHERE email = %s", (email,))["id"]
                 cur.execute(
                     "INSERT INTO customers (user_id, phone, email, address, note, loyalty_points) "
                     "VALUES (%s, %s, %s, %s, %s, %s) "
-                    "ON DUPLICATE KEY UPDATE phone = VALUES(phone), email = VALUES(email), "
-                    "address = VALUES(address), note = VALUES(note), loyalty_points = VALUES(loyalty_points)",
+                    "ON CONFLICT (user_id) DO UPDATE SET phone = EXCLUDED.phone, email = EXCLUDED.email, "
+                    "address = EXCLUDED.address, note = EXCLUDED.note, loyalty_points = EXCLUDED.loyalty_points",
                     (
                         user_id,
                         phone,
@@ -547,7 +546,7 @@ def main() -> int:
             for name, description in ZONES:
                 cur.execute(
                     "INSERT INTO zones (name, description) VALUES (%s, %s) "
-                    "ON DUPLICATE KEY UPDATE description = VALUES(description)",
+                    "ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description",
                     (name, description),
                 )
                 zone_ids.append(one(cur, "SELECT id FROM zones WHERE name = %s", (name,))["id"])
@@ -556,19 +555,19 @@ def main() -> int:
             for idx, (table_no, capacity, location) in enumerate(TABLE_ROWS):
                 zone_id = zone_ids[idx % len(zone_ids)]
                 cur.execute(
-                    "INSERT INTO `tables` (zone_id, table_no, capacity, location) "
+                    "INSERT INTO tables (zone_id, table_no, capacity, location) "
                     "VALUES (%s, %s, %s, %s) "
-                    "ON DUPLICATE KEY UPDATE capacity = VALUES(capacity), location = VALUES(location)",
+                    "ON CONFLICT (zone_id, table_no) DO UPDATE SET capacity = EXCLUDED.capacity, location = EXCLUDED.location",
                     (zone_id, table_no, capacity, location),
                 )
-                table_ids.append(one(cur, "SELECT id FROM `tables` WHERE table_no = %s", (table_no,))["id"])
+                table_ids.append(one(cur, "SELECT id FROM tables WHERE table_no = %s", (table_no,))["id"])
 
             # Categories
             category_ids: list[int] = []
             for name, slug, _sort in CATEGORIES:
                 cur.execute(
                     "INSERT INTO menu_categories (name, slug, sort_order) VALUES (%s, %s, %s) "
-                    "ON DUPLICATE KEY UPDATE name = VALUES(name), sort_order = VALUES(sort_order)",
+                    "ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, sort_order = EXCLUDED.sort_order",
                     (name, slug, _sort),
                 )
                 category_ids.append(one(cur, "SELECT id FROM menu_categories WHERE slug = %s", (slug,))["id"])
@@ -601,8 +600,8 @@ def main() -> int:
                 cur.execute(
                     "INSERT INTO menu_items (category_id, name, description, price, image_path, prep_time, is_active) "
                     "VALUES (%s, %s, %s, %s, NULL, %s, 1) "
-                    "ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), "
-                    "price = VALUES(price), prep_time = VALUES(prep_time), is_active = 1",
+                    "ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description, "
+                    "price = EXCLUDED.price, prep_time = EXCLUDED.prep_time, is_active = 1",
                     (category_id, name, description, price, prep_time),
                 )
                 menu_item_ids.append(one(cur, "SELECT id FROM menu_items WHERE name = %s", (name,))["id"])
@@ -613,8 +612,8 @@ def main() -> int:
                 cur.execute(
                     "INSERT INTO suppliers (name, phone, email, address, note) "
                     "VALUES (%s, %s, %s, %s, %s) "
-                    "ON DUPLICATE KEY UPDATE phone = VALUES(phone), email = VALUES(email), "
-                    "address = VALUES(address), note = VALUES(note)",
+                    "ON CONFLICT (name) DO UPDATE SET phone = EXCLUDED.phone, email = EXCLUDED.email, "
+                    "address = EXCLUDED.address, note = EXCLUDED.note",
                     (
                         name,
                         f"03{random.randint(1000000, 9999999):07d}",
@@ -636,8 +635,8 @@ def main() -> int:
                 cur.execute(
                     "INSERT INTO ingredients (name, unit, stock_qty, min_stock, expiry_date, supplier_id) "
                     "VALUES (%s, %s, %s, %s, %s, %s) "
-                    "ON DUPLICATE KEY UPDATE stock_qty = VALUES(stock_qty), min_stock = VALUES(min_stock), "
-                    "expiry_date = VALUES(expiry_date), supplier_id = VALUES(supplier_id)",
+                    "ON CONFLICT (name) DO UPDATE SET stock_qty = EXCLUDED.stock_qty, min_stock = EXCLUDED.min_stock, "
+                    "expiry_date = EXCLUDED.expiry_date, supplier_id = EXCLUDED.supplier_id",
                     (name, unit, stock, min_stock, expiry, supplier_id),
                 )
                 ingredient_ids.append(one(cur, "SELECT id FROM ingredients WHERE name = %s", (name,))["id"])
@@ -660,7 +659,7 @@ def main() -> int:
             insert_many(
                 cur,
                 "INSERT INTO menu_item_ingredients (menu_item_id, ingredient_id, quantity) "
-                "VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE quantity = VALUES(quantity)",
+                "VALUES (%s, %s, %s) ON CONFLICT (menu_item_id, ingredient_id) DO UPDATE SET quantity = EXCLUDED.quantity",
                 mii_rows,
             )
 
@@ -732,7 +731,7 @@ def main() -> int:
                 attempts = 0
                 while len(chosen_tables) < (2 if party_size > 8 else 1) and attempts < 30:
                     attempts += 1
-                    candidates = [tid for tid in table_ids if one(cur, "SELECT capacity FROM `tables` WHERE id = %s", (tid,))["capacity"] >= party_size]
+                    candidates = [tid for tid in table_ids if one(cur, "SELECT capacity FROM tables WHERE id = %s", (tid,))["capacity"] >= party_size]
                     if not candidates:
                         break
                     table_id = RNG.choice(candidates)
@@ -857,12 +856,12 @@ def main() -> int:
                     paid_at = dt.datetime.combine(order_date, dt.time(20, 0)) + dt.timedelta(minutes=RNG.randint(0, 180))
                     payload = None
                     if provider == "sepay":
-                        payload = json.dumps({
+                        payload = Jsonb(json.dumps({
                             "transaction": f"SEP{n:08d}",
                             "amount": total,
                             "status": "completed",
                             "note": f"Demo order {code}",
-                        }, ensure_ascii=False)
+                        }, ensure_ascii=False))
                     cur.execute(
                         "INSERT INTO payments (invoice_id, reservation_id, provider, provider_reference, amount, method, status, paid_at, webhook_payload) "
                         "VALUES (%s, NULL, %s, %s, %s, %s, 'paid', %s, %s)",
@@ -903,7 +902,7 @@ def main() -> int:
                     reference = f"DEP{deposit_count:08d}"
                     cur.execute(
                         "INSERT INTO payments (invoice_id, reservation_id, provider, provider_reference, amount, method, status, paid_at) "
-                        "VALUES (%s, %s, %s, %s, %s, %s, 'paid', NOW())",
+                        "VALUES (%s, %s, %s, %s, %s, %s, 'paid', CURRENT_TIMESTAMP)",
                         (invoice_id, reservation_id, provider, reference, float(res["deposit_amount"]), provider),
                     )
                 else:
@@ -928,7 +927,7 @@ def main() -> int:
                     budget=RNG.randint(40000, 200000),
                     dish=RNG.choice(MAIN_NAMES[:20]),
                 )
-                menu_pick = one(cur, "SELECT name, price FROM menu_items WHERE is_active = 1 ORDER BY RAND() LIMIT 1")
+                menu_pick = one(cur, "SELECT name, price FROM menu_items WHERE is_active = 1 ORDER BY random() LIMIT 1")
                 assistant = (
                     f"Với {RNG.choice([2, 3, 4, 6, 8, 12])} khách, món {menu_pick['name']} (giá {int(menu_pick['price']):,} VND) "
                     f"là lựa chọn phù hợp. Bạn có thể thêm món khai vị và đồ uống để hoàn thành thực đơn."
@@ -953,8 +952,8 @@ def main() -> int:
             ]
             insert_many(
                 cur,
-                "INSERT INTO homepage_contents (`key`, title, content, image_path, is_active, sort_order) "
-                "VALUES (%s, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE title = VALUES(title), content = VALUES(content)",
+                "INSERT INTO homepage_contents (key, title, content, image_path, is_active, sort_order) "
+                "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (key) DO UPDATE SET title = EXCLUDED.title, content = EXCLUDED.content",
                 homepage_rows,
             )
 
@@ -975,8 +974,8 @@ def main() -> int:
                     action,
                     entity_type,
                     entity_id,
-                    json.dumps({"before": {"status": "demo"}}),
-                    json.dumps({"after": {"status": "demo"}}),
+                    Jsonb(json.dumps({"before": {"status": "demo"}})),
+                    Jsonb(json.dumps({"after": {"status": "demo"}})),
                     "127.0.0.1",
                     "Demo user agent",
                 ))
@@ -1040,7 +1039,7 @@ def main() -> int:
             ]
             print("Seed complete.")
             for table in tables_list:
-                count = one(cur, f"SELECT COUNT(*) AS c FROM `{table}`")["c"]
+                count = one(cur, f"SELECT COUNT(*) AS c FROM {table}")["c"]
                 print(f"  {table}: {count}")
             print(f"  customers: {len(customer_ids)}, staff: {len(staff_ids)}, reservations: {len(reservation_ids)}, orders: {len(order_ids)}")
     finally:

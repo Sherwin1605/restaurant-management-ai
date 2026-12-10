@@ -9,7 +9,7 @@ use PDOException;
 use PDOStatement;
 
 /**
- * Small PDO wrapper around the shared MySQL 8 schema.
+ * Small PDO wrapper around the shared PostgreSQL 16/17 schema.
  */
 final class Database
 {
@@ -22,12 +22,16 @@ final class Database
         }
 
         $host = Env::get('DB_HOST', '127.0.0.1') ?? '127.0.0.1';
-        $port = Env::get('DB_PORT', '3307') ?? '3307';
-        $name = Env::get('DB_NAME', 'restaurant_management_ai') ?? 'restaurant_management_ai';
-        $user = Env::get('DB_USER', 'demo') ?? 'demo';
-        $pass = Env::get('DB_PASS', 'demo1234') ?? 'demo1234';
+                $port = Env::get('DB_PORT', '5432') ?? '5432';
+                $name = Env::get('DB_NAME', 'restaurant_management_ai') ?? 'restaurant_management_ai';
+                $user = Env::get('DB_USER', 'demo') ?? 'demo';
+                $pass = Env::get('DB_PASS', 'demo1234') ?? 'demo1234';
 
-        $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $host, $port, $name);
+                $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s', $host, $port, $name);
+                $sslmode = Env::get('DB_SSLMODE');
+                if ($sslmode !== null && $sslmode !== '') {
+                    $dsn .= ';sslmode=' . $sslmode;
+                }
 
         try {
             self::$pdo = new PDO($dsn, $user, $pass, [

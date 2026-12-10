@@ -25,7 +25,7 @@ final class InventoryController extends Controller
         $lowOnly = (int) ($this->request()->input('low', 0) ?? 0) === 1;
         $sql = 'SELECT i.*, s.name AS supplier_name,
                        (i.stock_qty <= i.min_stock) AS is_low,
-                       (i.expiry_date IS NOT NULL AND i.expiry_date <= CURDATE() + INTERVAL 3 DAY) AS expiring_soon
+                       (i.expiry_date IS NOT NULL AND i.expiry_date <= CURRENT_DATE + 3) AS expiring_soon
                 FROM ingredients i
                 LEFT JOIN suppliers s ON s.id = i.supplier_id
                 WHERE 1 = 1';

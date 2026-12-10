@@ -20,29 +20,29 @@ abstract class BaseModel
     public static function find(int|string $id): ?array
     {
         return Database::fetchOne(
-            'SELECT * FROM `' . static::$table . '` WHERE `' . static::$primaryKey . '` = %s LIMIT 1',
-            [$id],
-        );
+                    'SELECT * FROM ' . static::$table . ' WHERE ' . static::$primaryKey . ' = %s LIMIT 1',
+                    [$id],
+                );
     }
 
     public static function all(array $where = [], string $orderBy = 'id DESC', int $limit = 0): array
     {
-        $sql = 'SELECT * FROM `' . static::$table . '`';
-        $params = [];
-        if ($where !== []) {
-            $conditions = [];
-            foreach (array_keys($where) as $column) {
-                $conditions[] = '`' . $column . '` = %s';
-                $params[] = $where[$column];
-            }
-            $sql .= ' WHERE ' . implode(' AND ', $conditions);
-        }
-        $sql .= ' ORDER BY `' . str_replace('"', '', $orderBy) . '`';
-        if ($limit > 0) {
-            $sql .= ' LIMIT %s';
-            $params[] = $limit;
-        }
-        return Database::fetchAll($sql, $params);
+        $sql = 'SELECT * FROM ' . static::$table;
+                $params = [];
+                if ($where !== []) {
+                    $conditions = [];
+                    foreach (array_keys($where) as $column) {
+                        $conditions[] = $column . ' = %s';
+                        $params[] = $where[$column];
+                    }
+                    $sql .= ' WHERE ' . implode(' AND ', $conditions);
+                }
+                $sql .= ' ORDER BY ' . $orderBy;
+                if ($limit > 0) {
+                    $sql .= ' LIMIT %s';
+                    $params[] = $limit;
+                }
+                return Database::fetchAll($sql, $params);
     }
 
     public static function create(array $data): int
@@ -53,8 +53,8 @@ abstract class BaseModel
         }
         $columns = array_keys($data);
         $placeholders = array_fill(0, count($columns), '%s');
-        $sql = 'INSERT INTO `' . static::$table . '` (`' . implode('`,`', $columns) . '`) VALUES (' . implode(', ', $placeholders) . ')';
-        Database::execute($sql, array_values($data));
+        $sql = 'INSERT INTO ' . static::$table . ' (' . implode(', ', $columns) . ') VALUES (' . implode(', ', $placeholders) . ')';
+                Database::execute($sql, array_values($data));
         return (int) Database::lastId();
     }
 
@@ -67,19 +67,19 @@ abstract class BaseModel
         $assignments = [];
         $params = [];
         foreach (array_keys($data) as $column) {
-            $assignments[] = '`' . $column . '` = %s';
-            $params[] = $data[$column];
-        }
-        $params[] = $id;
-        $sql = 'UPDATE `' . static::$table . '` SET ' . implode(', ', $assignments) . ' WHERE `' . static::$primaryKey . '` = %s';
-        return Database::execute($sql, $params) > 0;
+                    $assignments[] = $column . ' = %s';
+                    $params[] = $data[$column];
+                }
+                $params[] = $id;
+                $sql = 'UPDATE ' . static::$table . ' SET ' . implode(', ', $assignments) . ' WHERE ' . static::$primaryKey . ' = %s';
+                return Database::execute($sql, $params) > 0;
     }
 
     public static function delete(int|string $id): bool
     {
         return Database::execute(
-            'DELETE FROM `' . static::$table . '` WHERE `' . static::$primaryKey . '` = %s',
-            [$id],
-        ) > 0;
+                    'DELETE FROM ' . static::$table . ' WHERE ' . static::$primaryKey . ' = %s',
+                    [$id],
+                ) > 0;
     }
 }

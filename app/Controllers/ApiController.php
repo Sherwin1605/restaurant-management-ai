@@ -240,7 +240,7 @@ final class ApiController
         $tableIds = array_values(array_filter((array) ($data['table_ids'] ?? []), 'is_numeric'));
         $tableIds = array_map('intval', $tableIds);
         if ($tableIds === []) {
-            $tables = Database::fetchAll('SELECT id, capacity FROM `tables` WHERE is_active = 1 AND capacity >= %s ORDER BY capacity ASC', [$partySize]);
+            $tables = Database::fetchAll('SELECT id, capacity FROM tables WHERE is_active = 1 AND capacity >= %s ORDER BY capacity ASC', [$partySize]);
             foreach ($tables as $table) {
                 if (self::tableFree((int) $table['id'], $date, $start->format('H:i:s'), $end->format('H:i:s'))) {
                     $tableIds[] = (int) $table['id'];

@@ -27,9 +27,9 @@ final class BookingController extends Controller
 
         $sql = 'SELECT r.*, c.user_id, u.full_name AS customer_name, s.employee_code, st.full_name AS staff_name,
                        z.name AS zone_name,
-                       (SELECT GROUP_CONCAT(t.table_no ORDER BY t.table_no SEPARATOR "|")
-                        FROM reservation_tables rt JOIN `tables` t ON t.id = rt.table_id
-                        WHERE rt.reservation_id = r.id) AS table_nos
+                       (SELECT STRING_AGG(t.table_no, '|' ORDER BY t.table_no)
+                                               FROM reservation_tables rt JOIN tables t ON t.id = rt.table_id
+                                               WHERE rt.reservation_id = r.id) AS table_nos
                 FROM reservations r
                 JOIN customers c ON c.id = r.customer_id
                 JOIN users u ON u.id = c.user_id
@@ -75,7 +75,7 @@ final class BookingController extends Controller
         }
 
         $tables = Database::fetchAll(
-            'SELECT t.* FROM reservation_tables rt JOIN `tables` t ON t.id = rt.table_id WHERE rt.reservation_id = %s',
+            'SELECT t.* FROM reservation_tables rt JOIN tables t ON t.id = rt.table_id WHERE rt.reservation_id = %s',
             [(int) $id],
         );
         $invoices = Database::fetchAll('SELECT * FROM invoices WHERE reservation_id = %s ORDER BY id DESC', [(int) $id]);

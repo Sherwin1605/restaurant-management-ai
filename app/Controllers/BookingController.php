@@ -34,10 +34,10 @@ final class BookingController extends Controller
 
         $reservations = Database::fetchAll(
             'SELECT r.*, z.name AS zone_name,
-                    (SELECT GROUP_CONCAT(t.table_no ORDER BY t.table_no SEPARATOR "|")
-                     FROM reservation_tables rt
-                     JOIN `tables` t ON t.id = rt.table_id
-                     WHERE rt.reservation_id = r.id) AS table_nos
+                    (SELECT STRING_AGG(t.table_no, '|' ORDER BY t.table_no)
+                                         FROM reservation_tables rt
+                                         JOIN tables t ON t.id = rt.table_id
+                                         WHERE rt.reservation_id = r.id) AS table_nos
              FROM reservations r
              LEFT JOIN zones z ON z.id = r.zone_id
              WHERE r.customer_id = %s
@@ -53,7 +53,7 @@ final class BookingController extends Controller
         $this->requireUser();
 
         $zones = Database::fetchAll('SELECT * FROM zones WHERE is_active = 1 ORDER BY name');
-        $tables = Database::fetchAll('SELECT * FROM `tables` WHERE is_active = 1 ORDER BY capacity DESC, table_no');
+        $tables = Database::fetchAll('SELECT * FROM tables WHERE is_active = 1 ORDER BY capacity DESC, table_no');
         $this->view('booking/create', ['zones' => $zones, 'tables' => $tables]);
     }
 
@@ -251,7 +251,7 @@ final class BookingController extends Controller
 
     private function tableIsFree(int $tableId, string $date, string $start, string $end): bool
     {
-        $table = Database::fetchOne('SELECT * FROM `tables` WHERE id = %s AND is_active = 1', [$tableId]);
+        $table = Database::fetchOne('SELECT * FROM tables WHERE id = %s AND is_active = 1', [$tableId]);
         if ($table === null) {
             return false;
         }
@@ -269,7 +269,7 @@ final class BookingController extends Controller
 
     private function autoSelectTables(int $partySize, string $date, string $start, string $end): array
     {
-        $tables = Database::fetchAll('SELECT * FROM `tables` WHERE is_active = 1 AND capacity >= %s ORDER BY capacity ASC, table_no', [$partySize]);
+        $tables = Database::fetchAll('SELECT * FROM tables WHERE is_active = 1 AND capacity >= %s ORDER BY capacity ASC, table_no', [$partySize]);
         $selected = [];
         $load = 0;
         foreach ($tables as $table) {

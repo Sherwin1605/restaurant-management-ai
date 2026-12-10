@@ -39,7 +39,7 @@ final class SettingController extends Controller
                 continue;
             }
             Database::execute(
-                'UPDATE homepage_contents SET title = %s, content = %s, image_path = NULL, is_active = %s WHERE `key` = %s',
+                'UPDATE homepage_contents SET title = %s, content = %s, image_path = NULL, is_active = %s WHERE key = %s',
                 [$title, $content, $active, $key],
             );
         }

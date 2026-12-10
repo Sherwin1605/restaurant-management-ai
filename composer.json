@@ -6,7 +6,7 @@
     "require": {
         "php": ">=8.2",
         "ext-pdo": "*",
-        "ext-pdo_mysql": "*",
+        "ext-pdo_pgsql": "*",
         "ext-mbstring": "*",
         "ext-curl": "*",
         "sepay/sepay-pg": "^1.0"

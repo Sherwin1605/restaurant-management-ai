@@ -23,8 +23,8 @@ final class ReportService
                 ['paid', $today],
             ),
             'revenue_month' => (float) Database::fetchValue(
-                'SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = %s AND DATE_FORMAT(paid_at, %s) = %s',
-                ['paid', '%Y-%m', $month],
+                'SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = %s AND TO_CHAR(paid_at, %s) = %s',
+                                ['paid', 'YYYY-MM', $month],
             ),
             'orders_today' => (int) Database::fetchValue('SELECT COUNT(*) FROM orders WHERE DATE(created_at) = %s', [$today]),
             'reservations_today' => (int) Database::fetchValue('SELECT COUNT(*) FROM reservations WHERE reservation_date = %s', [$today]),
@@ -50,12 +50,12 @@ final class ReportService
     public static function revenueByMonth(int $months = 6): array
     {
         $rows = Database::fetchAll(
-            'SELECT DATE_FORMAT(paid_at, %s) AS month, COALESCE(SUM(amount), 0) AS revenue
-             FROM payments
-             WHERE status = %s AND paid_at >= DATE_SUB(CURDATE(), INTERVAL %s MONTH)
-             GROUP BY month
-             ORDER BY month',
-            ['%Y-%m', 'paid', $months],
+            'SELECT TO_CHAR(paid_at, %s) AS month, COALESCE(SUM(amount), 0) AS revenue
+                         FROM payments
+                         WHERE status = %s AND paid_at >= CURRENT_DATE - make_interval(months => %s)
+                         GROUP BY month
+                         ORDER BY month',
+                        ['YYYY-MM', 'paid', $months],
         );
         return $rows;
     }
@@ -85,10 +85,10 @@ final class ReportService
         return Database::fetchAll(
             'SELECT id, name, unit, stock_qty, min_stock, expiry_date
              FROM ingredients
-             WHERE stock_qty <= min_stock OR (expiry_date IS NOT NULL AND expiry_date <= CURDATE() + INTERVAL 3 DAY)
-             ORDER BY stock_qty ASC,
-              (expiry_date IS NOT NULL AND expiry_date <= CURDATE() + INTERVAL 3 DAY) DESC,
-              name ASC',
+             WHERE stock_qty <= min_stock OR (expiry_date IS NOT NULL AND expiry_date <= CURRENT_DATE + 3)
+                          ORDER BY stock_qty ASC,
+                           (expiry_date IS NOT NULL AND expiry_date <= CURRENT_DATE + 3) DESC,
+                           name ASC',
         );
     }
 

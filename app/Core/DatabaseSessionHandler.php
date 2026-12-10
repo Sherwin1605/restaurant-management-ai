@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * MySQL-backed session handler.
+ * PostgreSQL-backed session handler.
  *
  * Vercel/PHP containers are stateless and may run on multiple instances, so
  * PHP's default file sessions are not reliable.  The session id remains a
