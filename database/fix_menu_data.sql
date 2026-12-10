@@ -245,3 +245,11 @@ FROM (VALUES
 JOIN combos c ON c.code = v.code
 LEFT JOIN menu_items m ON m.code = v.item_code
 ;
+
+-- Gộp CAT04/CAT05 vào CAT03 để thực đơn chỉ có một nhóm "Món chính".
+UPDATE menu_items
+SET category_id = 3
+WHERE category_id IN (3, 4, 5);
+
+DELETE FROM menu_categories
+WHERE id IN (4, 5);
