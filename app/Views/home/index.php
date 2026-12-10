@@ -62,18 +62,26 @@
                 <a class="link-app text-decoration-none" href="<?= url('/combos') ?>">Xem tất cả combo →</a>
             </div>
             <div class="row g-3">
-                <?php foreach ($comboFeatured as $combo): ?>
                     <?php
-                        $minPeople = (int) ($combo['min_people'] ?? 1);
-                        $maxPeople = (int) ($combo['max_people'] ?? $minPeople);
-                        $people = $minPeople === $maxPeople ? $minPeople . ' người' : $minPeople . '–' . $maxPeople . ' người';
+                        $segmentLabels = [
+                            'medium' => 'Tầm trung',
+                            'premium' => 'Cao cấp',
+                            'vip' => 'VIP',
+                        ];
                     ?>
+                    <?php foreach ($comboFeatured as $combo): ?>
+                        <?php
+                            $minPeople = (int) ($combo['min_people'] ?? 1);
+                            $maxPeople = (int) ($combo['max_people'] ?? $minPeople);
+                            $people = $minPeople === $maxPeople ? $minPeople . ' người' : $minPeople . '–' . $maxPeople . ' người';
+                            $segmentLabel = $segmentLabels[$combo['segment'] ?? 'medium'] ?? ($combo['segment'] ?? '');
+                        ?>
                     <div class="col-12 col-md-6 col-lg-4">
                         <div class="card app-card h-100">
                             <div class="card-body d-flex flex-column">
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                                     <span class="badge text-bg-light border"><?= e((string) ($combo['code'] ?? '')) ?></span>
-                                    <span class="badge text-bg-primary"><?= e((string) ($combo['segment'] ?? '')) ?></span>
+                                    <span class="badge text-bg-primary"><?= e($segmentLabel) ?></span>
                                 </div>
                                 <h3 class="h6 card-title mb-1"><?= e((string) ($combo['name'] ?? '')) ?></h3>
                                 <p class="small text-muted flex-grow-1"><?= e(truncate((string) ($combo['description'] ?? ''), 140)) ?></p>
