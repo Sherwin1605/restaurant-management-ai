@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+if ($requestPath === '/api' || str_starts_with($requestPath, '/api/')) {
+    require __DIR__ . '/../api/index.php';
+    exit;
+}
+
 require __DIR__ . '/../app/bootstrap.php';
 
 use App\Controllers\AccountController;

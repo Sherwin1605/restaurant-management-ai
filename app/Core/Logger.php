@@ -31,12 +31,19 @@ final class Logger
             @mkdir($dir, 0775, true);
         }
         $line = json_encode([
-            'ts' => date('c'),
-            'level' => $level,
-            'message' => $message,
-            'context' => $context,
-            'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
-        @file_put_contents($dir . '/app.log', $line, FILE_APPEND | LOCK_EX);
+                    'ts' => date('c'),
+                    'level' => $level,
+                    'message' => $message,
+                    'context' => $context,
+                    'ip' => $_SERVER['REMOTE_ADDR'] ?? null,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+
+                if (is_dir($dir) && is_writable($dir)) {
+                    @file_put_contents($dir . '/app.log', $line, FILE_APPEND | LOCK_EX);
+                }
+
+                // Vercel/serverless has a read-only or ephemeral filesystem; stderr is
+                // collected by the platform log collector.
+                error_log($line);
     }
 }

@@ -18,11 +18,14 @@ final class Uploader
     ];
 
     public static function store(array $file, string $folder = 'menu'): string
-    {
-        if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
-            throw new \RuntimeException('Không có tệp được tải lên.');
-        }
-        if (!is_uploaded_file($file['tmp_name'])) {
+        {
+            if (Env::get('VERCEL') === '1' || Env::get('VERCEL_ENV') !== null) {
+                throw new \RuntimeException('Tải lên ảnh không bền trên Vercel. Cấu hình S3/Vercel Blob hoặc chạy local.');
+            }
+            if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+                throw new \RuntimeException('Không có tệp được tải lên.');
+            }
+            if (!is_uploaded_file($file['tmp_name'])) {
             throw new \RuntimeException('Tệp không hợp lệ.');
         }
         $maxBytes = (int) (Env::get('UPLOAD_MAX_MB', '5') ?? 5) * 1024 * 1024;

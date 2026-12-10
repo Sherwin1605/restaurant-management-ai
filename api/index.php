@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../app/bootstrap.php';
+if (!defined('APP_BOOTSTRAPPED')) {
+    require __DIR__ . '/../app/bootstrap.php';
+    define('APP_BOOTSTRAPPED', true);
+}
 
 use App\Controllers\ApiController;
 use App\Core\Request;

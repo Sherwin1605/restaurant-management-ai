@@ -85,12 +85,12 @@ Các endpoint admin cần permission (`booking.manage`, `order.manage`, `report.
 - Các route web chính `/`, `/menu`, `/login`, `/register`, `/bookings`, `/bookings/create`, `/ai`, `/ai/history`, `/profile`, `/admin/...` trả 200, không fatal error.
 - API `/api/health`, `/api/menu`, `/api/auth/login`, `/api/auth/register`, `/api/ai/recommend`, `/api/admin/*` trả 200/201 theo đúng luồng; tạo/hủy đặt bàn và cập nhật trạng thái admin đã thử.
 - `/api/payments/checkout` với invoice 75 trả 422 vì chưa cấu hình SePay (mục tiêu khi người dùng điền credentials); webhook thiếu chữ ký trả 401.
-- Chưa kiểm tra: gọi Gemini live (cần key), SePay sandbox end-to-end (cần merchant/webhook), deploy Vercel (cần tài khoản/runtime), push GitHub (cần credential).
+- Chưa kiểm tra: gọi Gemini live (cần key), SePay sandbox end-to-end (cần merchant/webhook), deploy Vercel thật (đã thêm cấu hình, cần account/CLI và kiểm tra log).
 
 ## Triển khai
 
 - Môi trường production: web server (Apache/Nginx) rewrite toàn bộ request về `public/index.php` (web) hoặc `api/index.php` (API), chặn trực tiếp `app/`, `database/`, `vendor/`, `tools/`, `.env`.
-- PHP built-in chỉ dùng cho dev. Vercel/cấu hình serverless cần kiểm tra routing PHP/Python, managed MySQL và biến môi trường; cấu hình này chưa được verify trong đợt này.
+- PHP built-in chỉ dùng cho dev. Vercel cần 2 project (web Container root `/`, AI root `backend`) + MySQL quản lý ngoài; đã có `Dockerfile.vercel`, `Caddyfile`, `.dockerignore`, `backend/vercel.json`, session MySQL, log/upload guard. Xem `DEPLOY.md` cho env/schema/troubleshooting. Chưa deploy/verify thật; không dùng `tools/mysql` local.
 - Backup `database/schema.sql`/`seed.py` và cấu hình; giữ secret ngoài repo.
 
 ## Giấy phép
