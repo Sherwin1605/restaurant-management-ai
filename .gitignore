@@ -1,0 +1,17 @@
+/.env
+/backend/.env
+/vendor/
+/tools/
+__pycache__/
+*.pyc
+*.log
+/*.html
+/*.json
+/*.txt
+/api_cookies.txt
+/cust.txt
+/api_cust.txt
+/api_cust2.txt
+/web*.txt
+/storage/logs/*
+/storage/uploads/*

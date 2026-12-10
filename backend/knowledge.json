@@ -1,0 +1,98 @@
+[
+  {
+    "id": "pho-bo",
+    "title": "Phở bò tái",
+    "category": "Món chính",
+    "price": 137236,
+    "tags": ["bò", "phở", "nóng", "hấp dẫn", "kinh điển"],
+    "content": "Phở bò tái với nước dùng sắc từ xương bò, bánh phở mềm, tái bò tươi, rau thơm và gia vị tự nêm. Phù hợp khách muốn món nóng, bổ dưỡng, trung tính."
+  },
+  {
+    "id": "goi-chon",
+    "title": "Gỏi cuốn",
+    "category": "Khai vị",
+    "price": 85000,
+    "tags": ["đậu hũ", "rau", "mát", "nhẹ", "chiến thắng"],
+    "content": "Gỏi cuốn tôm thịt hoặc chay với rau tươi, bánh tráng mềm và nước chấm. Phù hợp khách ăn nhẹ, vegetarian hoặc muốn món lạnh."
+  },
+  {
+    "id": "lau-bo",
+    "title": "Lẩu bò",
+    "category": "Tiệc",
+    "price": 1200000,
+    "tags": ["lẩu", "bò", "nóng", "tiệc", "nhiều khách"],
+    "content": "Lẩu bò nấu theo kiểu Hàn Quốc với nấm, rau, thịt bò và nước dùng đậm vị. Phù hợp tiệc nhóm, từ 6 khách trở lên; có thể đặt cọc."
+  },
+  {
+    "id": "ca-phe",
+    "title": "Cà phê đen đá",
+    "category": "Đồ uống",
+    "price": 51385,
+    "tags": ["cà phê", "đồ uống", "mát", "nhanh"],
+    "content": "Cà phê đen đá pha chế từ cà phê rang, mát và đậm vị. Phù hợp đồ uống kèm món hoặc khách cần đồ uống nhanh."
+  },
+  {
+    "id": "chao",
+    "title": "Cháo thịt băm",
+    "category": "Món chính",
+    "price": 45000,
+    "tags": ["cháo", "nhẹ", "đông trùng", "dễ tiêu", "ăn sáng"],
+    "content": "Cháo thịt băm mặn mặn, dễ tiêu, phù hợp khách ăn nhẹ, khách lớn tuổi hoặc bữa sáng."
+  },
+  {
+    "id": "bun-cha",
+    "title": "Bún chả",
+    "category": "Món chính",
+    "price": 155000,
+    "tags": ["bún", "chả", "nóng", "đậm vị", "việt nam"],
+    "content": "Bún chả với thịt nướng, nem, bún và nước chấm chua ngọt. Phù hợp khách muốn món đậm vị, năng lượng cao."
+  },
+  {
+    "id": "salad",
+    "title": "Salad gà nướng",
+    "category": "Salad",
+    "price": 145000,
+    "tags": ["salad", "gà", "nhẹ", "ít calo", "mát"],
+    "content": "Salad gà nướng với rau tươi, chanh, dầu olive và hạt. Phù hợp khách kiểm soát calo, ăn nhẹ hoặc vegetarian (nếu thay gà bằng đậu hũ)."
+  },
+  {
+    "id": "banh-mi",
+    "title": "Bánh mì thịt",
+    "category": "Món chính",
+    "price": 55000,
+    "tags": ["bánh mì", "thịt", "nhanh", "ăn nhanh"],
+    "content": "Bánh mì thịt với pate, chả, rau tươi và sốt. Phù hợp bữa nhanh, món ăn liền hoặc khách đi đường."
+  },
+  {
+    "id": "trai-cay",
+    "title": "Trà chanh đá",
+    "category": "Đồ uống",
+    "price": 35000,
+    "tags": ["trà", "chanh", "đồ uống", "mát", "giá rẻ"],
+    "content": "Trà chanh đá mát, thanh, phù hợp đồ uống kèm món hoặc khách muốn đồ uống nhẹ."
+  },
+  {
+    "id": "com-tam",
+    "title": "Cơm tấm sườn",
+    "category": "Món chính",
+    "price": 95000,
+    "tags": ["cơm", "sườn", "nóng", "bữa trưa", "thịt"],
+    "content": "Cơm tấm với sườn nướng, trứng ốp la, dưa chua và mắm. Phù hợp bữa trưa, món nóng đầy đủ dinh dưỡng."
+  },
+  {
+    "id": "hot-dog",
+    "title": "Hot dog",
+    "category": "Món chính",
+    "price": 75000,
+    "tags": ["hot dog", "nhanh", "ăn vặt", "trẻ em"],
+    "content": "Hot dog bánh mì, xúc xích, sốt mayo và tương ớt. Phù hợp khách trẻ em, bữa nhanh hoặc món ăn vặt."
+  },
+  {
+    "id": "chao-liquen",
+    "title": "Cháo trứng & nấm",
+    "category": "Món chính",
+    "price": 60000,
+    "tags": ["cháo", "trứng", "nấm", "nhẹ", "vegetarian", "ít mỡ"],
+    "content": "Cháo trứng và nấm thanh nhẹ, không mỡ, phù hợp vegetarian, khách ăn nhẹ hoặc cần dinh dưỡng nhẹ."
+  }
+]
