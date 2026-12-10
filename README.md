@@ -90,7 +90,7 @@ Các endpoint admin cần permission (`booking.manage`, `order.manage`, `report.
 ## Triển khai
 
 - Môi trường production: web server (Apache/Nginx) rewrite toàn bộ request về `public/index.php` (web) hoặc `api/index.php` (API), chặn trực tiếp `app/`, `database/`, `vendor/`, `tools/`, `.env`.
-- PHP built-in chỉ dùng cho dev. Vercel cần 2 project (web Container root `/`, AI root `backend`) + MySQL quản lý ngoài; đã có `Dockerfile.vercel`, `Caddyfile`, `.dockerignore`, `backend/vercel.json`, session MySQL, log/upload guard. Xem `DEPLOY.md` cho env/schema/troubleshooting. Chưa deploy/verify thật; không dùng `tools/mysql` local.
+- Vercel: repo có `vercel.json` 1 project Services 2 service (`app` PHP container + `backend` FastAPI private, binding `AI_BASE_URL`); xem `DEPLOY.md` mục 0. Fallback 2 project vẫn trong `DEPLOY.md` mục 2/3. Chưa deploy/verify thật; không dùng `tools/mysql` local.
 - Backup `database/schema.sql`/`seed.py` và cấu hình; giữ secret ngoài repo.
 
 ## Giấy phép

@@ -1,27 +1,37 @@
 # Deploy lên Vercel
 
-Repo hiện **chưa deploy được ngay bằng một project Vercel mặc định** vì:
+Repo đã có `vercel.json` để deploy **1 project Vercel với 2 service** (Vercel Services, Beta):
 
-- PHP là app MVC dùng MySQL, session file, upload file local; Vercel Function/Container không có filesystem bền và không cung cấp MySQL.
-- FastAPI AI nằm trong `backend/`, nên nên deploy là một service Python riêng (hoặc dùng Vercel Services).
-- Cần cấu hình Container/FrankenPHP cho PHP, Composer, và biến môi trường.
+- `app`: root `.`, runtime `container`, entrypoint `Dockerfile.vercel`, public `/(.*)`; PHP + API; binding `AI_BASE_URL` -> `backend`.
+- `backend`: root `backend`, FastAPI `api.main:app`, **private** (không rewrite public); Gemini/RAG.
+- `app` gọi `backend` qua binding nội bộ; PHP xử lý `/api/*`; **không** route `/api/*` sang `backend` vì PHP còn nhiều API khác.
+- `AI_BASE_URL` do binding inject; `AI_INTERNAL_TOKEN` là env chia sẻ (không phải binding).
 
-Đã bổ sung `Dockerfile.vercel`, `Caddyfile`, `.dockerignore`, `backend/vercel.json`, handler session bằng MySQL, fallback log, chặn upload local trên Vercel. **Chưa có log/ghi chú deploy thật trên Vercel trong đợt này** — bạn import và deploy theo dưới đây, gửi log nếu có lỗi.
+Chưa deploy/verify thật trên Vercel trong đợt này; cấu hình dựa trên tài liệu Vercel Services (2026). Nếu không dùng Services, fallback 2 project ở mục 2/3.
 
-## Kiến trúc đề xuất
+## Kiến trúc 1 project
 
 ```
-Vercel project "web"  (Root Directory = /)
-  └─ Dockerfile.vercel + Caddyfile (FrankenPHP/PHP 8.4)
-  └─ Web + API PHP (/api/* vẫn xử lý bằng api/index.php qua public/index.php)
-  └─ Kết nối MySQL quản lý bên ngoài (PlanetScale/Aiven/Railway/MySQL 8 khác)
-
-Vercel project "ai"   (Root Directory = backend)
-  └─ FastAPI (api/main.py) + Gemini/RAG
-  └─ Biến môi trường GEMINI_API_KEY, AI_INTERNAL_TOKEN
+Vercel project (Services)
+├─ app (container PHP/FrankenPHP)
+│  ├─ public: /(.*)
+│  └─ binding: AI_BASE_URL -> backend (private)
+└─ backend (FastAPI api.main:app)
+   ├─ private, không public
+   └─ Gemini/RAG
 ```
 
-Hai project gọi nhau qua URL HTTPS; PHP gọi FastAPI server-side (`AI_BASE_URL`). Không cần mở cổng AI ra công khai nếu dùng Vercel Services/private service; với hai project riêng, đặt `AI_INTERNAL_TOKEN` và chỉ dùng cho server-side.
+## 0. Cấu hình 1 project Services (đang dùng trong `vercel.json`)
+
+1. Import repo vào Vercel, đặt project/framework là **Services**.
+2. `vercel.json` khai báo:
+   - `app`: root `.`, runtime `container`, entrypoint `Dockerfile.vercel`, binding `AI_BASE_URL` -> `backend`, public `/(.*)`.
+   - `backend`: root `backend`, framework `fastapi`, entrypoint `api.main:app`, private (không rewrite public).
+3. Env của `app`: `APP_URL`, `APP_ENV=production`, `APP_DEBUG=0`, `APP_HTTPS=1`, `APP_TIMEZONE`, `DB_*`, `SEPAY_*`, `AI_INTERNAL_TOKEN`. Env của `backend`: `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `GEMINI_EMBEDDING_MODEL=gemini-embedding-2`, `AI_INTERNAL_TOKEN` (cùng giá trị).
+4. `AI_BASE_URL` do binding inject — **không set tay**. `AI_INTERNAL_TOKEN` không phải binding; đặt cùng giá trị ở cả hai service. `GEMINI_API_KEY` chỉ cần ở `backend`; nếu project env dùng chung, `app` cũng thấy nhưng không dùng.
+5. MySQL quản lý ngoài + import schema (có bảng `sessions`); Sepay webhook trỏ `https://<web>/api/payments/sepay/ipn`.
+6. Test: `/api/health` và `/api/menu` (PHP), login/admin, `/ai` (gọi `backend` qua binding), tạo/hủy booking. `backend` private; test qua app/log, không cần URL công khai.
+7. Lưu ý: Services Beta; mỗi service build riêng, cùng deployment/rollback, nhưng mỗi service chịu limit function. `backend/vercel.json` có `maxDuration: 60`; cần kiểm tra cách áp dụng trong cấu hình Services (nếu cần, đặt maxDuration cho service `backend`). Upload/log/session vẫn như mục 5.
 
 ## 1. MySQL quản lý ngoài
 
@@ -39,7 +49,7 @@ Schema đã có bảng `sessions` cho handler session. Nếu DB cũ chưa có, c
 
 Có thể chạy `python database/seed.py` để có dữ liệu demo (deterministic, không phải dữ liệu nhà hàng thật). Với production thật, nên import schema và dùng dữ liệu thật; seed chỉ cho demo.
 
-## 2. Project AI (FastAPI) trên Vercel
+## 2. Fallback 2 project: AI (FastAPI) trên Vercel
 
 1. Vercel → **Add New → Project** → import `Sherwin1605/restaurant-management-ai`.
 2. **Root Directory**: `backend`.
@@ -54,7 +64,7 @@ Có thể chạy `python database/seed.py` để có dữ liệu demo (determini
 
 Lưu ý: Vercel Python runtime chạy FastAPI như một function; `backend/vercel.json` đặt `maxDuration: 60`. Không commit `.env`; key lấy trong Settings.
 
-## 3. Project Web/PHP trên Vercel
+## 3. Fallback 2 project: Web/PHP trên Vercel
 
 1. **Add New → Project** → cùng repo.
 2. **Root Directory**: `/` (hoặc trống).
@@ -82,7 +92,7 @@ Lưu ý: Vercel Python runtime chạy FastAPI như một function; `backend/verc
 ## 4. Biến môi trường và secret
 
 - `.env` không commit; Vercel dùng **Settings → Environment Variables**. `APP_URL`, DB, token, SePay/Gemini là secret.
-- `AI_INTERNAL_TOKEN` phải giống nhau ở hai project; dùng chuỗi ngẫu nhiên (không dùng giá trị demo).
+- `AI_INTERNAL_TOKEN` phải giống nhau ở hai service (cách 1) hoặc hai project (fallback); dùng chuỗi ngẫu nhiên (không dùng giá trị demo).
 - `GEMINI_API_KEY` chỉ cần ở project AI; PHP chỉ proxy. Nếu đặt ở cả hai, không hại nhưng không cần.
 - Sepay webhook secret chỉ ở project web (PHP xử lý IPN).
 - Sau khi đổi env, redeploy (Vercel không tự áp dụng cho deployment đang chạy).
@@ -101,15 +111,15 @@ Lưu ý: Vercel Python runtime chạy FastAPI như một function; `backend/verc
 - **404 `/api/...`**: `public/index.php` phải chuyển `/api/*` sang `api/index.php` (đã sửa); kiểm tra deployment mới/build.
 - **DB connection fail**: host/port/user/pass, allowlist IP/provider, database đã import schema, SSL.
 - **Login/session fail**: bảng `sessions` tồn tại; `APP_HTTPS=1` trên HTTPS; cookie domain/path; nhiều instance cùng DB.
-- **AI 500/fallback**: `AI_BASE_URL` đúng, `AI_INTERNAL_TOKEN` khớp, project AI đang chạy, `GEMINI_API_KEY`/model; xem log project AI.
+- **AI 500/fallback**: `AI_BASE_URL` do binding inject (cách 1) hoặc URL AI (fallback 2 project), `AI_INTERNAL_TOKEN` khớp, service `backend` đang chạy, `GEMINI_API_KEY`/model; xem log `backend`. `backend` private, nên test qua `/ai`/log chứ không dựa vào URL công khai.
 - **Upload fail**: đúng hạn chế; cần object storage.
 - **Composer build fail**: `composer.lock`/PHP version/extensions; Dockerfile cài pdo_mysql/mbstring; kiểm tra log build.
 
 ## 7. Thứ tự kiểm tra nhanh
 
-1. `/api/health` web và AI.
+1. `/api/health` và `/api/menu` (PHP/app); fallback 2 project có thể test `/api/health` AI riêng.
 2. Login web (admin/customer), `/admin` hoặc `/bookings`.
-3. `/ai` một câu (fallback hoặc Gemini).
+3. `/ai` một câu (fallback hoặc Gemini); kiểm tra log service `backend`.
 4. Tạo đặt bàn, hủy đặt bàn.
 5. Admin cập nhật booking/order, inventory/reports.
 6. Sepay sandbox checkout/webhook (nếu đã cấu hình).
@@ -118,6 +128,6 @@ Lưu ý: Vercel Python runtime chạy FastAPI như một function; `backend/verc
 ## Lưu ý quan trọng
 
 - Chưa deploy/verify thật trên Vercel trong đợt này; cấu hình dựa trên tài liệu Vercel Container/FrankenPHP và FastAPI (2026). Vercel có thể đổi preset/giới hạn; xem log và điều chỉnh.
-- Hai project riêng là cách đơn giản nhất. Nếu dùng Vercel Services một project, cần cấu hình service bindings/private URL và kiểm tra lại `AI_BASE_URL`/token.
+- Mặc định dùng 1 project Services (`app` PHP + `backend` FastAPI private, binding `AI_BASE_URL`); fallback 2 project ở mục 2/3 nếu cần deploy/rollback độc lập hoặc Beta chưa phù hợp.
 - MySQL phải bền và truy cập được từ Vercel; không dùng `tools/mysql` local.
 - Demo data/seed không thay thế dữ liệu thật; Sepay/Gemini cần credentials để test đầy đủ.
